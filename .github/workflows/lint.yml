@@ -19,18 +19,22 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # Installs the version pinned by "packageManager" in package.json.
-      # pnpm 12 needs v6.1.0 or later; the floating v6 tag still points at
-      # v6.0.10, so the release is pinned exactly.
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v6.1.0
-
+      # Runs first so Node 24 leads the PATH. The runner has an old system
+      # Node that pnpm/action-setup's bootstrap would otherwise pick up.
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           # Matches the NODE_VERSION in the Dockerfile.
           node-version: '24'
-          cache: pnpm
+
+      # Installs the version pinned by "packageManager" in package.json and
+      # caches the store (setup-node's pnpm cache needs pnpm already present).
+      # pnpm 12 needs v6.1.0 or later; the floating v6 tag still points at
+      # v6.0.10, so the release is pinned exactly.
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6.1.0
+        with:
+          cache: true
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
