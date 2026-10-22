@@ -45,8 +45,8 @@ JavaScript the glyphs and the rack fall back to plain text and links.
 ## Development
 
 ```bash
-npm install
-npm run dev
+pnpm install
+pnpm dev
 ```
 
 The site runs at [localhost:3000](http://localhost:3000).
@@ -72,15 +72,15 @@ utilities and the always-dark `terminal-dark` surface) sit at the bottom of
 ## Build
 
 ```bash
-npm run build
-npm run start
+pnpm build
+pnpm start
 ```
 
 ## Checks
 
 ```bash
-npm run typecheck
-npm run lint
+pnpm typecheck
+pnpm lint
 ```
 
 Both run in CI on every push and pull request via

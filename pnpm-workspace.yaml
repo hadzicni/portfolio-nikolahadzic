@@ -1,0 +1,9 @@
+# Swap fast-glob for tinyglobby inside the Next.js ESLint plugin.
+overrides:
+  '@next/eslint-plugin-next>fast-glob': npm:tinyglobby@^0.2.17
+
+# Dependency build scripts stay off unless listed here as true.
+# unrs-resolver's postinstall only re-checks its native binding, which pnpm
+# already installs as an optional dependency.
+allowBuilds:
+  unrs-resolver: false
