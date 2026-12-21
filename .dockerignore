@@ -38,9 +38,10 @@ playwright.config.*
 *.test.*
 *.spec.*
 
-# Git metadata, except the two files that name the commit being built
+# Git metadata, except the files that name the commit being built
 .git/*
 !.git/HEAD
+!.git/packed-refs
 !.git/refs/heads
 
 # Local development and editor files
