@@ -100,8 +100,3 @@ docker build   --build-arg BUILD_COMMIT="$(git rev-parse HEAD)"   --build-arg BU
 ```
 
 Without either source the page simply omits the commit — nothing breaks.
-
-A `Dockerfile` is included and the image is published by the workflow in
-`.github/workflows/docker-publish.yml`, which passes both arguments. That workflow runs independently of the
-checks above — add `needs: lint` to it if you want a failing lint to block the
-deploy.

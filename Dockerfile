@@ -42,8 +42,8 @@ COPY . .
 
 ENV NODE_ENV=production
 
-# Build provenance. `.git` is excluded from the build context, so CI passes the
-# commit and the timestamp in; without them the page just omits the build line.
+# Build provenance. `.git` is excluded from the build context, so the commit
+# and the timestamp are build arguments; without them the page omits the build line.
 ARG BUILD_COMMIT=""
 ARG BUILD_TIME=""
 ENV BUILD_COMMIT=${BUILD_COMMIT}
