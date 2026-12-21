@@ -4,7 +4,7 @@ import type { NextConfig } from 'next';
 /**
  * The commit this bundle was built from.
  *
- * CI passes it in as a build argument because `.git` is excluded from the
+ * It is passed in as a build argument because `.git` is excluded from the
  * Docker build context. Locally there is no argument, so we ask git directly.
  */
 function buildCommit() {
