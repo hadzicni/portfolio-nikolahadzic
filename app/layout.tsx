@@ -7,7 +7,6 @@ import { ThemeProvider } from '@/components/theme-provider';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { profile } from '@/lib/content';
-import Script from 'next/script';
 import './globals.css';
 import { ReactNode } from 'react';
 
@@ -79,12 +78,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <CommandPalette />
           <Toaster position="bottom-right" />
         </ThemeProvider>
-
-        <Script
-          src="https://analytics.nikolahadzic.dev/script.js"
-          data-website-id="00a09483-5987-4444-97a4-cb3594379b90"
-          strategy="afterInteractive"
-        />
       </body>
     </html>
   );
