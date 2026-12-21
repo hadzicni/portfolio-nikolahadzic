@@ -38,8 +38,12 @@ playwright.config.*
 *.test.*
 *.spec.*
 
+# Git metadata, except the two files that name the commit being built
+.git/*
+!.git/HEAD
+!.git/refs/heads
+
 # Local development and editor files
-.git/
 .gitignore
 .gitattributes
 .vscode/
