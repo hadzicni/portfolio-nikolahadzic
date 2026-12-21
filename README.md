@@ -92,11 +92,13 @@ The status line links the commit the bundle was built from, and the terminal's
 `uptime` reports how long that build has been live. Both read values inlined by
 the `env` block in `next.config.ts`.
 
-Locally the commit comes from `git rev-parse`. `.git` is excluded from the
-Docker build context, so the image build takes it as arguments instead:
+Locally the commit comes from `git rev-parse`. The image build has no git, so
+the `Dockerfile` reads the commit of the checked-out branch from `.git`. That
+works in a fresh clone, which is what Dokploy builds from:
 
 ```bash
-docker build   --build-arg BUILD_COMMIT="$(git rev-parse HEAD)"   --build-arg BUILD_TIME="$(date -u +%Y-%m-%dT%H:%M:%SZ)"   -t portfolio .
+docker build -t portfolio .
 ```
 
-Without either source the page simply omits the commit — nothing breaks.
+Pass `--build-arg BUILD_COMMIT=…` or `--build-arg BUILD_TIME=…` to override
+either value. Without a commit the page simply omits it — nothing breaks.

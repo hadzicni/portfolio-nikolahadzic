@@ -4,8 +4,8 @@ import type { NextConfig } from 'next';
 /**
  * The commit this bundle was built from.
  *
- * It is passed in as a build argument because `.git` is excluded from the
- * Docker build context. Locally there is no argument, so we ask git directly.
+ * The Dockerfile sets it, because the build image has no git. Locally it is
+ * unset, so we ask git directly.
  */
 function buildCommit() {
   if (process.env.BUILD_COMMIT) {
@@ -28,7 +28,7 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   env: {
     NEXT_PUBLIC_BUILD_COMMIT: buildCommit(),
-    NEXT_PUBLIC_BUILD_TIME: process.env.BUILD_TIME ?? new Date().toISOString(),
+    NEXT_PUBLIC_BUILD_TIME: process.env.BUILD_TIME || new Date().toISOString(),
   },
 };
 

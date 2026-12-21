@@ -42,8 +42,8 @@ COPY . .
 
 ENV NODE_ENV=production
 
-# Build provenance. `.git` is excluded from the build context, so the commit
-# and the timestamp are build arguments; without them the page omits the build line.
+# Build provenance. Both arguments are optional: the commit falls back to the
+# checked-out branch in `.git`, the timestamp to the time of the build.
 ARG BUILD_COMMIT=""
 ARG BUILD_TIME=""
 ENV BUILD_COMMIT=${BUILD_COMMIT}
@@ -61,7 +61,9 @@ ENV BUILD_TIME=${BUILD_TIME}
 # .next/cache/fetch-cache from being included in the final image, meaning
 # cached fetch responses from the build won't be available at runtime.
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
-RUN corepack enable pnpm && pnpm build
+RUN corepack enable pnpm && \
+  BUILD_COMMIT="${BUILD_COMMIT:-$(cat ".git/$(sed -n 's/^ref: //p' .git/HEAD)" 2>/dev/null)}" \
+  pnpm build
 
 # ============================================
 # Stage 3: Run Next.js application
