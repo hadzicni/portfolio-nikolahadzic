@@ -5,6 +5,11 @@ const REVALIDATE = 3600;
 
 const API = `https://api.github.com/users/${profile.handle}/repos?sort=pushed&per_page=100`;
 
+const HEADERS = {
+  Accept: 'application/vnd.github+json',
+  'User-Agent': `${profile.handle}-portfolio`,
+};
+
 type GithubRepo = {
   name: string;
   language: string | null;
@@ -31,10 +36,7 @@ export type ProjectEntry = Project & { stats: RepoStats | null };
 async function fetchRepos(): Promise<GithubRepo[]> {
   try {
     const response = await fetch(API, {
-      headers: {
-        Accept: 'application/vnd.github+json',
-        'User-Agent': `${profile.handle}-portfolio`,
-      },
+      headers: HEADERS,
       next: { revalidate: REVALIDATE },
     });
 
@@ -74,6 +76,35 @@ export async function getProjects(): Promise<ProjectEntry[]> {
         : null,
     };
   });
+}
+
+/**
+ * The first line of a commit's message, or null when GitHub cannot supply it,
+ * for example because the commit has not been pushed. A commit never changes,
+ * so a successful answer is cached for good.
+ */
+export async function getCommitMessage(commit: string): Promise<string | null> {
+  if (!commit) return null;
+
+  const repo = new URL(profile.repo).pathname;
+
+  try {
+    const response = await fetch(`https://api.github.com/repos${repo}/commits/${commit}`, {
+      headers: HEADERS,
+      cache: 'force-cache',
+    });
+
+    if (!response.ok) {
+      console.warn(`GitHub returned ${response.status}, omitting the commit message`);
+      return null;
+    }
+
+    const { commit: details } = (await response.json()) as { commit: { message: string } };
+    return details.message.split('\n')[0];
+  } catch (error) {
+    console.warn('GitHub request failed, omitting the commit message', error);
+    return null;
+  }
 }
 
 const relative = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });

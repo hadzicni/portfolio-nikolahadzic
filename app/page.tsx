@@ -8,7 +8,9 @@ import { Contact } from '@/components/sections/contact';
 import { Hero } from '@/components/sections/hero';
 import { Projects } from '@/components/sections/projects';
 import { Stack } from '@/components/sections/stack';
+import { buildInfo } from '@/lib/build-info';
 import { profile, stack } from '@/lib/content';
+import { getCommitMessage } from '@/lib/github';
 
 /** The projects section reads GitHub, so the page refreshes hourly. */
 export const revalidate = 3600;
@@ -32,7 +34,9 @@ const person = {
     .flatMap((group) => group.items),
 };
 
-export default function Home() {
+export default async function Home() {
+  const commitMessage = await getCommitMessage(buildInfo.commit);
+
   return (
     <>
       <script
@@ -53,7 +57,7 @@ export default function Home() {
       <div className="flex-1 lg:pl-72">
         <div className="mx-auto w-full max-w-3xl px-5 pb-16 sm:px-8 xl:max-w-4xl">
           <main id="content">
-            <Hero />
+            <Hero commitMessage={commitMessage} />
             <About />
             <Projects />
             <Career />
@@ -64,7 +68,7 @@ export default function Home() {
         </div>
       </div>
 
-      <StatusBar />
+      <StatusBar commitMessage={commitMessage} />
     </>
   );
 }

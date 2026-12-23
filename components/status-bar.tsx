@@ -8,6 +8,7 @@ import { navigation, profile } from '@/lib/content';
 import { useActiveSection } from '@/lib/use-active-section';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 const clock = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Europe/Zurich',
@@ -45,7 +46,7 @@ function useModifierKey() {
  * A status line pinned to the bottom of the window, in the spirit of tmux or
  * vim: where you are, how far you have scrolled, and what time it is here.
  */
-export function StatusBar() {
+export function StatusBar({ commitMessage }: { commitMessage: string | null }) {
   const active = useActiveSection();
   const progressRef = React.useRef<HTMLDivElement>(null);
   const time = useBaselTime();
@@ -71,6 +72,7 @@ export function StatusBar() {
   }, []);
 
   const current = navigation.find((item) => item.href === active);
+  const builtAt = buildInfo.builtAt ? `Built ${formatBuildTime(buildInfo.builtAt)}` : null;
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-background/85 backdrop-blur-md">
@@ -90,19 +92,32 @@ export function StatusBar() {
         </span>
 
         {buildInfo.commitUrl ? (
-          <a
-            href={buildInfo.commitUrl}
-            target="_blank"
-            rel="noreferrer noopener"
-            title={
-              buildInfo.builtAt
-                ? `Built ${formatBuildTime(buildInfo.builtAt)}`
-                : undefined
-            }
-            className="mono-xs hidden text-muted-foreground transition-colors hover:text-foreground md:inline"
-          >
-            #{buildInfo.commit}
-          </a>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <a
+                  href={buildInfo.commitUrl}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  // The tooltip is visual only, so the link carries its text too.
+                  aria-label={[`#${buildInfo.commit}`, commitMessage, builtAt]
+                    .filter(Boolean)
+                    .join(', ')}
+                  className="mono-xs hidden text-muted-foreground transition-colors hover:text-foreground md:inline"
+                />
+              }
+            >
+              #{buildInfo.commit}
+            </TooltipTrigger>
+            <TooltipContent
+              align="start"
+              sideOffset={10}
+              className="flex-col items-start gap-0.5"
+            >
+              {commitMessage ? <span className="font-medium">{commitMessage}</span> : null}
+              {builtAt ? <span className="text-muted-foreground">{builtAt}</span> : null}
+            </TooltipContent>
+          </Tooltip>
         ) : null}
 
         <button
