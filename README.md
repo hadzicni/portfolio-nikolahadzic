@@ -19,7 +19,7 @@ bottom of the window in the spirit of tmux.
 - A boot sequence in a floating terminal window, once per browser session.
 - The hero name drawn in code glyphs that run from the pointer. A click morphs
   it into other words, scrolling away scatters it. Section titles assemble from
-  the same glyphs when they come into view and stay that way
+  the same glyphs when they come into view, then turn into plain text
   (`lib/glyph-field.ts`).
 - The toolbox printed like `tree` output, one line after another.
 - A contact form shaped like a shell script. Sending hands subject and message

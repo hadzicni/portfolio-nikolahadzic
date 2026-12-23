@@ -152,10 +152,10 @@ export function Career() {
       className="scroll-mt-20 border-t border-border/70 py-20 sm:py-28"
     >
       <SectionHeading
-        index="02"
+        index="03"
         command="history --reverse"
         title="The path here"
-        description="Where I have worked and what I learned along the way, newest first."
+        description="My apprenticeship as an application developer, split between the job and vocational school."
       />
 
       <ol className="mt-12 divide-y divide-border/70">
