@@ -3,7 +3,7 @@
 import * as React from 'react';
 
 import { BOOT_DONE_EVENT, bootPending } from '@/components/boot-screen';
-import { GlyphField, layoutFor, prefersReducedMotion, themeColors } from '@/lib/glyph-field';
+import { GlyphField, layoutFor, placeCanvas, prefersReducedMotion, themeColors } from '@/lib/glyph-field';
 
 /** How long a morphed word stays before the hero name comes back. */
 const RETURN_AFTER = 4000;
@@ -14,30 +14,13 @@ const SETTLE_WITHIN = 2000;
 const NO_WORDS: readonly string[] = [];
 
 /**
- * The canvas sits over the text and reaches past it on every side so
- * scattered glyphs are not clipped — on the right only as far as the page
- * allows, or a phone would get a horizontal scrollbar.
- *
- * A canvas is a replaced element and keeps its intrinsic 300×150 under
- * `inset` alone, so the size is spelled out.
- */
-function placeCanvas(canvas: HTMLCanvasElement, wrap: HTMLElement, pad: number) {
-  const room = document.documentElement.clientWidth - wrap.getBoundingClientRect().right - 4;
-  const right = Math.max(0, Math.min(pad, room));
-
-  canvas.style.left = `-${pad}px`;
-  canvas.style.top = `-${pad}px`;
-  canvas.style.width = `calc(100% + ${pad + right}px)`;
-  canvas.style.height = `calc(100% + ${pad * 2}px)`;
-}
-
-/**
  * Text drawn in code glyphs that run from the pointer.
  *
- * The hero version stays in glyphs: it starts after the boot sequence, cycles
- * through `words` on a click and scatters as the page scrolls away. A title
- * assembles the first time it comes into view, then hands over to the real
- * text so it is easy to read. A click bursts it and lets it assemble again.
+ * The hero version stays in glyphs: it takes over the name where the boot
+ * sequence lands it, cycles through `words` on a click and scatters as the page
+ * scrolls away. A title assembles the first time it comes into view, then hands
+ * over to the real text so it is easy to read. A click bursts it and lets it
+ * assemble again.
  *
  * The real text stays in the DOM, only made transparent, so screen readers and
  * search engines read it. Without JavaScript or with reduced motion it is all
@@ -73,6 +56,8 @@ function Glyphs({
     let cancelled = false;
     let settled = false;
     let settleBy = 0;
+    let laidOut = '';
+    const afterBoot = hero && bootPending();
     let returnTimer: ReturnType<typeof setTimeout> | undefined;
 
     // Draws only while on screen; the loop stops by itself when it is not, or
@@ -94,12 +79,14 @@ function Glyphs({
       wrap.dataset.glyphs = 'live';
     };
 
+    const size = () => `${wrap.offsetWidth}x${wrap.offsetHeight}`;
     const layout = () => {
+      laidOut = size();
       const type = layoutFor(label);
       placeCanvas(canvas, wrap, type.pad);
       field.resize(type);
       field.colors = themeColors(wrap);
-      field.form(cycle[index], { spawn: hero ? 'anywhere' : 'near' });
+      field.form(cycle[index], { spawn: afterBoot ? 'home' : hero ? 'anywhere' : 'near' });
     };
 
     const show = (next: number) => {
@@ -134,7 +121,7 @@ function Glyphs({
     };
 
     const resizeObserver = new ResizeObserver(() => {
-      if (started && !settled) layout();
+      if (laidOut && !settled && laidOut !== size()) layout();
     });
     const themeObserver = new MutationObserver(() => {
       field.colors = themeColors(wrap);
@@ -171,11 +158,11 @@ function Glyphs({
     );
     visibility.observe(wrap);
 
-    if (hero) {
-      if (bootPending()) window.addEventListener(BOOT_DONE_EVENT, start, { once: true });
-      else start();
+    if (hero && !afterBoot) {
+      start();
     } else {
       wrap.dataset.glyphs = 'armed';
+      if (afterBoot) window.addEventListener(BOOT_DONE_EVENT, start, { once: true });
     }
 
     return () => {
@@ -195,7 +182,7 @@ function Glyphs({
   }, [text, words, hero]);
 
   return (
-    <span ref={wrapRef} className={className}>
+    <span ref={wrapRef} data-hero-name={hero || undefined} className={className}>
       <span ref={textRef} data-glyph-text>
         {text}
       </span>

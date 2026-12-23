@@ -364,6 +364,26 @@
   }
 
   /*
+   * The boot sequence. `BootScript` marks the page before first paint, so it
+   * stays covered until the overlay is there, and the entrance above waits
+   * until the overlay leaves.
+   */
+  [data-boot="pending"] body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: var(--background);
+  }
+  [data-boot] [data-reveal="load"] {
+    animation-play-state: paused;
+  }
+  /* The scrollbar keeps its space but would sit on top of the overlay. */
+  [data-boot]::-webkit-scrollbar-thumb {
+    background: transparent;
+  }
+
+  /*
    * Glyph text. The real words stay in the DOM and only turn transparent
    * while the canvas over them draws the glyphs. A settled title fades from
    * the glyphs to the words.

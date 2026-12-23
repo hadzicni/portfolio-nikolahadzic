@@ -1,3 +1,5 @@
+import { BootScreen } from '@/components/boot-screen';
+import { BootScript } from '@/components/boot-script';
 import { NowPanel } from '@/components/now-panel';
 import { SideRail } from '@/components/side-rail';
 import { SiteFooter } from '@/components/site-footer';
@@ -39,6 +41,9 @@ export default async function Home() {
 
   return (
     <>
+      <BootScript />
+      <BootScreen />
+
       <script
         type="application/ld+json"
         // Escaping `<` keeps the payload from closing the script tag early.
