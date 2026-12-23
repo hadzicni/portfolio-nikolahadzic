@@ -7,7 +7,7 @@ import { LinkButton } from '@/components/link-button';
 import { Reveal } from '@/components/reveal';
 import { Terminal } from '@/components/terminal';
 
-export function Hero() {
+export function Hero({ commitMessage }: { commitMessage: string | null }) {
   return (
     <section id="top" className="relative">
       <div
@@ -59,7 +59,7 @@ export function Hero() {
         </Reveal>
 
         <Reveal trigger="load" delay={300} className="mt-16">
-          <Terminal />
+          <Terminal commitMessage={commitMessage} />
           <p className="mono-xs mt-3 text-muted-foreground">
             not a screenshot — try{' '}
             <span className="text-acid-ink">whoami</span> or{' '}

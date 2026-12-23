@@ -24,7 +24,8 @@ const WELCOME: Line[] = [
 
 function runCommand(
   raw: string,
-  toggleTheme: () => string
+  toggleTheme: () => string,
+  commitMessage: string | null
 ): Line[] | "clear" {
   const command = raw.trim().toLowerCase()
 
@@ -100,6 +101,9 @@ function runCommand(
         kind: "output",
         text: `deployed ${commit || "unknown"} on ${formatBuildTime(builtAt)}`,
       },
+      ...(commitMessage
+        ? [{ kind: "output" as const, text: `  ${commitMessage}` }]
+        : []),
     ]
   }
 
@@ -119,7 +123,7 @@ function runCommand(
   ]
 }
 
-export function Terminal() {
+export function Terminal({ commitMessage }: { commitMessage: string | null }) {
   const [lines, setLines] = React.useState<Line[]>(WELCOME)
   const [value, setValue] = React.useState("")
   const [history, setHistory] = React.useState<string[]>([])
@@ -137,7 +141,7 @@ export function Terminal() {
   function submit(event: React.FormEvent) {
     event.preventDefault()
     const entered = value
-    const result = runCommand(entered, toggleTheme)
+    const result = runCommand(entered, toggleTheme, commitMessage)
     setValue("")
     setHistoryIndex(-1)
 

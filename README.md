@@ -92,6 +92,10 @@ The status line links the commit the bundle was built from, and the terminal's
 `uptime` reports how long that build has been live. Both read values inlined by
 the `env` block in `next.config.ts`.
 
+Both also show the first line of the commit message, the status line as a
+tooltip. It comes from the GitHub API and is left out when the request fails or
+the commit has not been pushed.
+
 The commit comes from `git rev-parse`, or straight from the files in `.git`
 where git is not installed, as in the image build. No arguments are needed:
 
