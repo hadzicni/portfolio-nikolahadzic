@@ -5,6 +5,7 @@ import {
   Container,
   Database,
   Layers,
+  ListChecks,
   ShieldAlert,
   TerminalSquare,
   WholeWord,
@@ -124,6 +125,17 @@ export type Project = {
 };
 
 export const projects: Project[] = [
+  {
+    name: "stratum",
+    title: "Stratum",
+    description:
+      "A deliberately simple, professional task manager. It is at an early stage: the foundation is in place, the features are still to come.",
+    language: "TypeScript",
+    tags: ["Next.js", "TypeScript", "Tailwind CSS", "shadcn/ui"],
+    repo: "https://github.com/hadzicni/stratum",
+    icon: ListChecks,
+    featured: true,
+  },
   {
     name: "journ",
     title: "Journ",
