@@ -187,9 +187,9 @@ export const principles = [
 
 export const navigation = [
   { href: "#whoami", label: "whoami", index: "01" },
-  { href: "#career", label: "career", index: "02" },
-  { href: "#stack", label: "stack", index: "03" },
-  { href: "#projects", label: "projects", index: "04" },
+  { href: "#projects", label: "projects", index: "02" },
+  { href: "#career", label: "career", index: "03" },
+  { href: "#stack", label: "stack", index: "04" },
   { href: "#contact", label: "contact", index: "05" },
 ] as const;
 

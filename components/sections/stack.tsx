@@ -21,10 +21,10 @@ export function Stack() {
   return (
     <section
       id="stack"
-      className="scroll-mt-20 border-t border-border/70 py-20 sm:py-28"
+      className="border-t border-border/70 py-20 sm:py-28"
     >
       <SectionHeading
-        index="03"
+        index="04"
         command="tree ~/toolbox"
         title="The toolbox"
         description="Picked for the job rather than the hype cycle. These are the things I use often enough to know their sharp edges."

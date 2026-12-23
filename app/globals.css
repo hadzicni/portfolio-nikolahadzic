@@ -365,7 +365,8 @@
 
   /*
    * Glyph text. The real words stay in the DOM and only turn transparent
-   * while the canvas over them draws the glyphs.
+   * while the canvas over them draws the glyphs. A settled title fades from
+   * the glyphs to the words.
    */
   [data-glyphs="armed"] > [data-glyph-text],
   [data-glyphs="live"] > [data-glyph-text] {
@@ -373,6 +374,13 @@
   }
   [data-glyphs="live"] {
     cursor: crosshair;
+  }
+  [data-glyphs="settled"] > [data-glyph-text] {
+    transition: color 500ms ease-out;
+  }
+  [data-glyphs="settled"] > canvas {
+    opacity: 0;
+    transition: opacity 500ms ease-out;
   }
 
   /*

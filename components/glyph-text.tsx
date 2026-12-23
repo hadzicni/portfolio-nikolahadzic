@@ -7,6 +7,10 @@ import { GlyphField, layoutFor, prefersReducedMotion, themeColors } from '@/lib/
 
 /** How long a morphed word stays before the hero name comes back. */
 const RETURN_AFTER = 4000;
+/** Mean distance from home, in pixels, at which a title counts as assembled. */
+const SETTLED_DRIFT = 1.5;
+/** A title turns into text after this long even if the pointer keeps it apart. */
+const SETTLE_WITHIN = 2000;
 const NO_WORDS: readonly string[] = [];
 
 /**
@@ -28,11 +32,12 @@ function placeCanvas(canvas: HTMLCanvasElement, wrap: HTMLElement, pad: number) 
 }
 
 /**
- * Text drawn permanently in code glyphs that run from the pointer.
+ * Text drawn in code glyphs that run from the pointer.
  *
- * The hero version starts after the boot sequence, cycles through `words` on a
- * click and scatters as the page scrolls away. A title assembles the first
- * time it comes into view and bursts and re-forms on a click.
+ * The hero version stays in glyphs: it starts after the boot sequence, cycles
+ * through `words` on a click and scatters as the page scrolls away. A title
+ * assembles the first time it comes into view, then hands over to the real
+ * text so it is easy to read. A click bursts it and lets it assemble again.
  *
  * The real text stays in the DOM, only made transparent, so screen readers and
  * search engines read it. Without JavaScript or with reduced motion it is all
@@ -66,15 +71,27 @@ function Glyphs({
     let visible = false;
     let started = false;
     let cancelled = false;
+    let settled = false;
+    let settleBy = 0;
     let returnTimer: ReturnType<typeof setTimeout> | undefined;
 
-    // Draws only while on screen; the loop stops by itself when it is not.
+    // Draws only while on screen; the loop stops by itself when it is not, or
+    // once a title has assembled.
     const draw = () => {
-      field.tick();
-      frame = visible ? requestAnimationFrame(draw) : 0;
+      const drift = field.tick();
+      if (!hero && (drift < SETTLED_DRIFT || performance.now() > settleBy)) {
+        settled = true;
+        wrap.dataset.glyphs = 'settled';
+      }
+      frame = visible && !settled ? requestAnimationFrame(draw) : 0;
     };
     const wake = () => {
-      if (started && visible && !frame) frame = requestAnimationFrame(draw);
+      if (started && visible && !settled && !frame) frame = requestAnimationFrame(draw);
+    };
+    const goLive = () => {
+      settled = false;
+      settleBy = performance.now() + SETTLE_WITHIN;
+      wrap.dataset.glyphs = 'live';
     };
 
     const layout = () => {
@@ -100,7 +117,15 @@ function Glyphs({
     const onPointerEnd = (event: PointerEvent) => {
       if (event.pointerType !== 'mouse') field.pointer = { x: -1e4, y: -1e4 };
     };
-    const onClick = () => show(cycle.length > 1 ? (index + 1) % cycle.length : 0);
+    const onClick = () => {
+      if (settled) {
+        goLive();
+        // The page may have been resized while the glyphs were at rest.
+        layout();
+      }
+      show(cycle.length > 1 ? (index + 1) % cycle.length : 0);
+      wake();
+    };
     // The hero name holds still for the first stretch of scrolling, then comes
     // apart over the next half screen.
     const onScroll = () => {
@@ -109,7 +134,7 @@ function Glyphs({
     };
 
     const resizeObserver = new ResizeObserver(() => {
-      if (started) layout();
+      if (started && !settled) layout();
     });
     const themeObserver = new MutationObserver(() => {
       field.colors = themeColors(wrap);
@@ -121,7 +146,7 @@ function Glyphs({
       await document.fonts.ready;
       if (cancelled) return;
 
-      wrap.dataset.glyphs = 'live';
+      goLive();
       layout();
       if (hero) {
         onScroll();
@@ -184,7 +209,7 @@ export function GlyphName({ text, words }: { text: string; words: readonly strin
   return <Glyphs text={text} words={words} hero className="relative block" />;
 }
 
-/** A section title, kept in glyphs once it has assembled. */
+/** A section title that assembles from glyphs and then becomes plain text. */
 export function GlyphTitle({ text }: { text: string }) {
   return <Glyphs text={text} className="relative inline-block" />;
 }

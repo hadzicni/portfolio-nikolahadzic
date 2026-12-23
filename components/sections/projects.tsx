@@ -40,9 +40,9 @@ export async function Projects() {
   );
 
   return (
-    <section id="projects" className="scroll-mt-20 border-t border-border/70 py-20 sm:py-28">
+    <section id="projects" className="border-t border-border/70 py-20 sm:py-28">
       <SectionHeading
-        index="04"
+        index="02"
         command="git log --oneline"
         title="Things I built"
         description="Side projects and tooling, mostly born from a problem I ran into myself. All of it is public, and the numbers come straight from GitHub."

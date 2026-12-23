@@ -55,9 +55,9 @@ export default function Home() {
           <main id="content">
             <Hero />
             <About />
+            <Projects />
             <Career />
             <Stack />
-            <Projects />
             <Contact />
           </main>
           <SiteFooter />
