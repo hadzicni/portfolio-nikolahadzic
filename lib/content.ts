@@ -1,7 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
   Book,
-  Boxes,
   Braces,
   Container,
   Database,
@@ -27,7 +26,7 @@ export const profile = {
   about: [
     "I build and maintain internal applications that people rely on during their working day. That context shapes how I work: correctness first, then clarity, then speed.",
     "Most of my time goes into full stack work — designing APIs with Spring Boot, Express or FastAPI, and putting a considered UI in front of them with Next.js. I like systems that are easy to reason about six months later.",
-    "Outside of work I run a homelab, write shell tooling and keep my editor config in far too much detail. Kyvora, my control plane for self-hosted infrastructure, grew out of exactly that habit.",
+    "Outside of work I run a homelab, write shell tooling and keep my editor config in far too much detail.",
   ],
 } as const;
 
@@ -125,18 +124,6 @@ export type Project = {
 };
 
 export const projects: Project[] = [
-  {
-    name: "kyvora",
-    title: "Kyvora",
-    description:
-      "An open-source control plane for homelabs. One dashboard to manage, monitor and operate self-hosted infrastructure, instead of a dozen browser tabs and a pile of SSH sessions.",
-    language: "TypeScript",
-    tags: ["Next.js", "TypeScript", "Docker", "Self-hosted"],
-    repo: "https://github.com/hadzicni/kyvora",
-    demo: "https://kyvora.nikolahadzic.dev",
-    icon: Boxes,
-    featured: true,
-  },
   {
     name: "journ",
     title: "Journ",

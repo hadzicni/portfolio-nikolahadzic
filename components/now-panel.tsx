@@ -14,7 +14,7 @@ type Row = {
  * What is going on right now, for the stretch of the side rail below the
  * navigation. Everything is derived — the featured project, the running career
  * entry and the latest push to a curated repository — so it never needs
- * editing by hand. Without GitHub the push row is simply left out.
+ * editing by hand. Without a featured project or GitHub, that row is left out.
  *
  * Each row is a value with one short mono line under it, so the panel keeps
  * an even rhythm in the narrow rail.
@@ -22,7 +22,7 @@ type Row = {
 export async function NowPanel() {
   const projects = await getProjects();
 
-  const building = projects.find((project) => project.featured) ?? projects[0];
+  const building = projects.find((project) => project.featured);
   const current = career.find((entry) => entry.current);
   const latest = projects
     .flatMap((project) => (project.stats ? [{ project, pushedAt: project.stats.pushedAt }] : []))
