@@ -3,9 +3,9 @@
 # ============================================
 
 # IMPORTANT: Node.js Version Maintenance
-# This Dockerfile uses Node.js 24.24.0-slim, which was the latest Node 24 LTS release at the time of writing.
+# This Dockerfile uses Node.js 26.15.1-slim, which was the latest Node 26 LTS release at the time of writing.
 # To ensure security and compatibility, regularly update the NODE_VERSION ARG to the latest LTS version.
-ARG NODE_VERSION=24.24.0-slim
+ARG NODE_VERSION=26.15.1-slim
 
 FROM node:${NODE_VERSION} AS dependencies
 
@@ -13,8 +13,9 @@ FROM node:${NODE_VERSION} AS dependencies
 WORKDIR /app
 
 # pnpm comes from Corepack, pinned by the "packageManager" field in package.json.
+# Node.js stopped shipping Corepack with version 25, so it is installed from npm.
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
-RUN corepack enable pnpm
+RUN npm install -g corepack@0.37.0 && corepack enable pnpm
 
 # Copy package-related files first to leverage Docker's caching mechanism.
 # pnpm-workspace.yaml carries the overrides and build-script approvals the
@@ -61,7 +62,7 @@ ENV BUILD_TIME=${BUILD_TIME}
 # .next/cache/fetch-cache from being included in the final image, meaning
 # cached fetch responses from the build won't be available at runtime.
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
-RUN corepack enable pnpm && pnpm build
+RUN npm install -g corepack@0.37.0 && corepack enable pnpm && pnpm build
 
 # ============================================
 # Stage 3: Run Next.js application
