@@ -115,7 +115,7 @@ export function StatusBar({ commitMessage }: { commitMessage: string | null }) {
               className="flex-col items-start gap-0.5"
             >
               {commitMessage ? <span className="font-medium">{commitMessage}</span> : null}
-              {builtAt ? <span className="opacity-70">{builtAt}</span> : null}
+              {builtAt ? <span className="text-muted-foreground">{builtAt}</span> : null}
             </TooltipContent>
           </Tooltip>
         ) : null}
