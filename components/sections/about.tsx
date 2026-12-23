@@ -1,4 +1,5 @@
 import { principles, profile } from '@/lib/content';
+import { Portrait } from '@/components/portrait';
 import { Reveal } from '@/components/reveal';
 import { SectionHeading } from '@/components/section-heading';
 
@@ -15,7 +16,12 @@ export function About() {
         description="The long version, in prose rather than bullet points."
       />
 
-      <Reveal className="mt-12 max-w-2xl space-y-5 leading-relaxed text-muted-foreground">
+      {/* The side rail shows it on large screens. */}
+      <Reveal className="mt-10 lg:hidden">
+        <Portrait sizes="200px" className="size-36" />
+      </Reveal>
+
+      <Reveal className="mt-8 max-w-2xl space-y-5 lg:mt-12 leading-relaxed text-muted-foreground">
         {profile.about.map((paragraph) => (
           <p key={paragraph.slice(0, 24)}>{paragraph}</p>
         ))}

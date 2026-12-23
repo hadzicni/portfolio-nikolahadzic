@@ -6,6 +6,7 @@ import { GlobeIcon, MailIcon, MapPinIcon, MenuIcon } from 'lucide-react';
 import { navigation, profile } from '@/lib/content';
 import { GithubIcon } from '@/components/icons';
 import { LinkButton } from '@/components/link-button';
+import { Portrait } from '@/components/portrait';
 import { RackNav } from '@/components/rack-nav';
 import { Button } from '@/components/ui/button';
 import {
@@ -26,8 +27,8 @@ const socials = [
  * into a slim bar at the top on small ones.
  *
  * `now` fills the space above the social links. It is rendered by the server
- * and passed in, and only shown when the window is tall enough to fit it
- * without crowding the navigation.
+ * and passed in. It and the portrait only show when the window is tall enough
+ * to fit them without crowding the navigation.
  */
 export function SideRail({ now }: { now?: ReactNode }) {
   return (
@@ -35,6 +36,11 @@ export function SideRail({ now }: { now?: ReactNode }) {
       {/* Desktop rail */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-72 flex-col justify-between border-r border-border/70 bg-background px-8 pt-12 pb-14 lg:flex">
         <div>
+          <Portrait
+            sizes="112px"
+            className="mb-5 hidden size-20 [@media(min-height:43rem)]:block"
+          />
+
           <a href="#top" className="group/brand block">
             <span className="mono-xs text-muted-foreground">
               {profile.handle}
@@ -55,7 +61,7 @@ export function SideRail({ now }: { now?: ReactNode }) {
 
         <div>
           {now ? (
-            <div className="mb-6 hidden [@media(min-height:53.5rem)]:block">
+            <div className="mb-6 hidden [@media(min-height:56rem)]:block">
               {now}
             </div>
           ) : null}
