@@ -84,7 +84,7 @@ export function SideRail({ now }: { now?: ReactNode }) {
       </aside>
 
       {/* Mobile bar */}
-      <header className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b border-border/70 bg-background/85 px-5 backdrop-blur-md lg:hidden">
+      <header className="sticky top-0 z-40 flex h-14 shrink-0 items-center gap-3 border-b border-border/70 bg-background/85 px-5 backdrop-blur-md lg:hidden">
         <a href="#top" className="flex items-baseline gap-2">
           <span className="display text-lg">{profile.name}</span>
           <span className="mono-xs text-muted-foreground">

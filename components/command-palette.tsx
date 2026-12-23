@@ -13,6 +13,7 @@ import {
 import { toast } from 'sonner';
 
 import { navigation, profile, projects } from '@/lib/content';
+import { useThemeSwitch } from '@/lib/use-theme-switch';
 import { GithubIcon } from '@/components/icons';
 import {
   Command,
@@ -50,7 +51,8 @@ function Hint({ children }: { children: React.ReactNode }) {
 
 export function CommandPalette() {
   const [open, setOpen] = React.useState(false);
-  const { resolvedTheme, setTheme } = useTheme();
+  const { resolvedTheme } = useTheme();
+  const switchTheme = useThemeSwitch();
 
   React.useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -187,7 +189,7 @@ export function CommandPalette() {
             <CommandItem
               value="theme toggle dark light appearance"
               onSelect={() =>
-                run(() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark'))
+                run(() => switchTheme(resolvedTheme === 'dark' ? 'light' : 'dark'))
               }
             >
               <Tile>

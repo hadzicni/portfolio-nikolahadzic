@@ -33,6 +33,8 @@ bottom of the window in the spirit of tmux.
   history.
 - A status line showing the current section, scroll progress, the commit the
   page was built from and the local time in Basel.
+- A theme switch that spreads the new theme in a circle from where it was
+  triggered (`lib/use-theme-switch.ts`).
 - A career timeline, newest first, with the running position marked.
 - A command palette on `Cmd/Ctrl+K` for sections, repositories and actions.
 - A curated projects list whose numbers are live: stars, language and last

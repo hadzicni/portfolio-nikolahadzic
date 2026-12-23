@@ -4,6 +4,7 @@ import * as React from "react"
 import { useTheme } from "next-themes"
 import { CheckIcon, LaptopIcon, MoonIcon, SunIcon } from "lucide-react"
 
+import { useThemeSwitch } from "@/lib/use-theme-switch"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -19,7 +20,9 @@ const options = [
 ] as const
 
 export function ThemeToggle() {
-  const { theme, setTheme } = useTheme()
+  const { theme } = useTheme()
+  const switchTheme = useThemeSwitch()
+  const triggerRef = React.useRef<HTMLButtonElement>(null)
   // The stored theme is only known on the client, so the checkmark waits
   // until after hydration.
   const mounted = React.useSyncExternalStore(
@@ -31,6 +34,7 @@ export function ThemeToggle() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
+        ref={triggerRef}
         render={
           <Button variant="ghost" size="icon-sm" aria-label="Change theme" />
         }
@@ -42,7 +46,7 @@ export function ThemeToggle() {
         {options.map((option) => (
           <DropdownMenuItem
             key={option.value}
-            onClick={() => setTheme(option.value)}
+            onClick={() => switchTheme(option.value, triggerRef.current)}
           >
             <option.icon />
             {option.label}
