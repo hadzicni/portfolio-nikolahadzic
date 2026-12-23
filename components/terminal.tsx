@@ -12,6 +12,7 @@ import {
   stack,
   terminalHelp,
 } from "@/lib/content"
+import { useThemeSwitch } from "@/lib/use-theme-switch"
 import { Badge } from "@/components/ui/badge"
 
 type Line = { kind: "input" | "output" | "error" | "accent"; text: string }
@@ -130,11 +131,12 @@ export function Terminal({ commitMessage }: { commitMessage: string | null }) {
   const [historyIndex, setHistoryIndex] = React.useState(-1)
   const scrollRef = React.useRef<HTMLDivElement>(null)
   const inputRef = React.useRef<HTMLInputElement>(null)
-  const { resolvedTheme, setTheme } = useTheme()
+  const { resolvedTheme } = useTheme()
+  const switchTheme = useThemeSwitch()
 
   function toggleTheme() {
     const next = resolvedTheme === "dark" ? "light" : "dark"
-    setTheme(next)
+    switchTheme(next, inputRef.current?.form)
     return next
   }
 
