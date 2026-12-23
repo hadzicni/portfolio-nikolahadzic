@@ -6,7 +6,7 @@ export function Contact() {
   return (
     <section
       id="contact"
-      className="scroll-mt-20 border-t border-border/70 py-20 sm:py-28"
+      className="border-t border-border/70 py-20 sm:py-28"
     >
       <SectionHeading
         index="05"

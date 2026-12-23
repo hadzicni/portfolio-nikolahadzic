@@ -149,7 +149,7 @@ export function Career() {
   return (
     <section
       id="career"
-      className="scroll-mt-20 border-t border-border/70 py-20 sm:py-28"
+      className="border-t border-border/70 py-20 sm:py-28"
     >
       <SectionHeading
         index="03"

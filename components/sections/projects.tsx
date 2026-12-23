@@ -40,7 +40,7 @@ export async function Projects() {
   );
 
   return (
-    <section id="projects" className="scroll-mt-20 border-t border-border/70 py-20 sm:py-28">
+    <section id="projects" className="border-t border-border/70 py-20 sm:py-28">
       <SectionHeading
         index="02"
         command="git log --oneline"
