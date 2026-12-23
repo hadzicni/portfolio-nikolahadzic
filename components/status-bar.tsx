@@ -59,7 +59,7 @@ export function StatusBar({ commitMessage }: { commitMessage: string | null }) {
 
       const max = document.documentElement.scrollHeight - window.innerHeight;
       const ratio = max > 0 ? Math.min(window.scrollY / max, 1) : 0;
-      bar.style.transform = `scaleX(${ratio})`;
+      bar.style.scale = `${ratio} 1`;
     }
 
     onScroll();

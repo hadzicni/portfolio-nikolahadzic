@@ -2,12 +2,17 @@
 
 import * as React from "react"
 
+import { cn } from "cn"
+import { BootField, TAKE_OFF } from "@/lib/boot-field"
 import { bootLines } from "@/lib/content"
 
-const LINE_DELAY = 150
-
-/** Fired as the overlay starts to leave, so the page can begin its entrance. */
+/** Fired once the name has landed, so the hero can take over from there. */
 export const BOOT_DONE_EVENT = "boot:done"
+
+/** How long the canvas overlaps the hero's own one before it goes. */
+const HAND_OVER = 120
+
+const SCROLL_KEYS = new Set([" ", "PageUp", "PageDown", "Home", "End", "ArrowUp", "ArrowDown"])
 
 /** Cached so the external-store snapshot stays stable across renders. */
 let decision: boolean | null = null
@@ -18,25 +23,28 @@ export function bootPending() {
   return shouldBoot() && !finished
 }
 
+/** The decision itself is made before first paint, see `BootScript`. */
 function shouldBoot() {
-  if (decision === null) {
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    let seen = false
-    try {
-      seen = sessionStorage.getItem("booted") === "1"
-    } catch {
-      seen = false
-    }
-    decision = !reduced && !seen
-  }
+  decision ??= document.documentElement.dataset.boot === "pending"
   return decision
 }
 
 const noopSubscribe = () => () => {}
 
+/** Splits "loading jvm .... ok" so the result can carry its own colour. */
+function parseLine(line: string) {
+  const match = /^(.*\.{2,} )(\w+)$/.exec(line)
+  return match ? { text: match[1], result: match[2] } : { text: line, result: "" }
+}
+
 /**
- * A short boot sequence on first load. It runs once per browser session and is
- * skipped for anyone who prefers reduced motion.
+ * A short boot sequence on the first load: a screen of code glyphs collapses
+ * into the hero name, which then flies to its place on the page. It runs once
+ * per browser session, any key or click cuts it short, and it is skipped for
+ * anyone who prefers reduced motion.
+ *
+ * The line at the bottom sits exactly where the status bar does and turns into
+ * it as the overlay fades.
  */
 export function BootScreen() {
   const enabled = React.useSyncExternalStore(
@@ -44,73 +52,145 @@ export function BootScreen() {
     shouldBoot,
     () => false
   )
-  const [shown, setShown] = React.useState(0)
+  const canvasRef = React.useRef<HTMLCanvasElement>(null)
+  const progressRef = React.useRef<HTMLDivElement>(null)
+  const [line, setLine] = React.useState(0)
   const [leaving, setLeaving] = React.useState(false)
   const [done, setDone] = React.useState(false)
 
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     if (!enabled || done) return
 
-    document.body.style.overflow = "hidden"
-    const timers = bootLines.map((_, i) =>
-      setTimeout(() => setShown(i + 1), LINE_DELAY * (i + 1))
-    )
+    const root = document.documentElement
+    const canvas = canvasRef.current
+    const wrap = document.querySelector<HTMLElement>("[data-hero-name]")
+    const label = wrap?.querySelector<HTMLElement>("[data-glyph-text]")
+    const heroCanvas = wrap?.querySelector("canvas")
 
-    const total = LINE_DELAY * (bootLines.length + 1)
-    timers.push(setTimeout(() => setLeaving(true), total))
-    timers.push(
-      setTimeout(() => {
-        document.body.style.overflow = ""
-        try {
-          sessionStorage.setItem("booted", "1")
-        } catch {
-          // Private mode: the boot simply replays next time.
-        }
-        setDone(true)
-      }, total + 600)
-    )
+    let frame = 0
+    let start = 0
+    let skipped = false
+    let left = false
+    let cancelled = false
+    let timer: ReturnType<typeof setTimeout> | undefined
+
+    // The overlay covers the page now, so the cover from `BootScript` can go.
+    root.dataset.boot = "running"
+
+    const leave = () => {
+      left = true
+      // Lets the page start its own entrance underneath.
+      delete root.dataset.boot
+      setLeaving(true)
+      try {
+        sessionStorage.setItem("booted", "1")
+      } catch {
+        // Private mode: the boot simply replays next time.
+      }
+    }
+    const finish = () => {
+      finished = true
+      window.dispatchEvent(new Event(BOOT_DONE_EVENT))
+      timer = setTimeout(() => setDone(true), HAND_OVER)
+    }
+
+    const field =
+      canvas && wrap && label && heroCanvas
+        ? new BootField(canvas, { wrap, label, canvas: heroCanvas })
+        : null
+
+    const tick = (now: number) => {
+      if (!field) return
+      start ||= now
+      const elapsed = now - start
+
+      if (!left && (skipped || elapsed >= TAKE_OFF)) {
+        field.takeOff(elapsed)
+        leave()
+      }
+
+      const progress = left ? 1 : elapsed / TAKE_OFF
+      if (progressRef.current) {
+        progressRef.current.style.scale = `${progress} 1`
+      }
+      setLine(Math.min(bootLines.length - 1, Math.floor(progress * bootLines.length)))
+
+      if (field.draw(elapsed)) finish()
+      else frame = requestAnimationFrame(tick)
+    }
+
+    const skip = () => {
+      skipped = true
+    }
+    // Scrolling is held back by hand: hiding the overflow would take the
+    // scrollbar away and shift the page once it returns.
+    const onScrollGesture = (event: Event) => {
+      event.preventDefault()
+      skip()
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (SCROLL_KEYS.has(event.key)) event.preventDefault()
+      skip()
+    }
+    const onResize = () => {
+      if (!left) field?.layout()
+    }
+
+    document.fonts.ready.then(() => {
+      if (cancelled) return
+      if (!field) {
+        leave()
+        finish()
+        return
+      }
+      field.layout()
+      frame = requestAnimationFrame(tick)
+    })
+    window.addEventListener("pointerdown", skip)
+    window.addEventListener("keydown", onKeyDown)
+    window.addEventListener("wheel", onScrollGesture, { passive: false })
+    window.addEventListener("touchmove", onScrollGesture, { passive: false })
+    window.addEventListener("resize", onResize)
 
     return () => {
-      timers.forEach(clearTimeout)
-      document.body.style.overflow = ""
+      cancelled = true
+      cancelAnimationFrame(frame)
+      clearTimeout(timer)
+      window.removeEventListener("pointerdown", skip)
+      window.removeEventListener("keydown", onKeyDown)
+      window.removeEventListener("wheel", onScrollGesture)
+      window.removeEventListener("touchmove", onScrollGesture)
+      window.removeEventListener("resize", onResize)
+      delete root.dataset.boot
     }
   }, [enabled, done])
 
-  React.useEffect(() => {
-    if (!leaving || finished) return
-    finished = true
-    window.dispatchEvent(new Event(BOOT_DONE_EVENT))
-  }, [leaving])
-
   if (!enabled || done) return null
 
+  const { text, result } = parseLine(bootLines[line])
+
   return (
-    <div
-      aria-hidden
-      onClick={() => setLeaving(true)}
-      className="fixed inset-0 z-100 flex items-center justify-center bg-background p-6 transition-opacity duration-500"
-      style={{ opacity: leaving ? 0 : 1 }}
-    >
+    <div aria-hidden className="fixed inset-0 z-100">
       <div
-        className="terminal-dark soft-lg w-full max-w-lg overflow-hidden rounded-2xl bg-card transition-all duration-500"
-        style={{
-          transform: leaving ? "scale(1.04)" : "scale(1)",
-        }}
+        className={cn(
+          "absolute inset-0 bg-background transition-opacity duration-600 ease-in-out",
+          leaving && "opacity-0"
+        )}
       >
-        <div className="flex items-center gap-1.5 border-b border-white/10 px-4 py-3">
-          <span className="size-2.5 rounded-full bg-[#ff5f57]" />
-          <span className="size-2.5 rounded-full bg-[#febc2e]" />
-          <span className="size-2.5 rounded-full bg-[#28c840]" />
-        </div>
-        <div className="min-h-56 p-5 font-mono text-xs leading-relaxed sm:text-sm">
-          {bootLines.slice(0, shown).map((line) => (
-            <p key={line} className="text-muted-foreground">
-              <span className="text-acid">&rsaquo;</span> {line}
-            </p>
-          ))}
-          <span className="mt-1 inline-block h-3.5 w-2 animate-blink bg-acid align-middle" />
+        <div className="absolute inset-x-0 bottom-0 border-t border-border/70">
+          <div ref={progressRef} className="h-px w-full origin-left scale-x-0 bg-acid" />
+          <p className="mono-xs flex h-9 items-center gap-2 px-4 whitespace-pre text-muted-foreground sm:px-6">
+            <span className="size-1.5 rounded-full bg-acid" />
+            <span
+              className={cn("transition-opacity duration-150", leaving && "opacity-0")}
+            >
+              {text}
+              <span className={result === "ok" ? "text-acid-ink" : "text-hot"}>{result}</span>
+            </span>
+          </p>
         </div>
       </div>
+      <canvas ref={canvasRef} className="absolute inset-0 size-full" />
     </div>
   )
 }

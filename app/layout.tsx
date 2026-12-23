@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { Bricolage_Grotesque, Inter, JetBrains_Mono } from 'next/font/google';
 
-import { BootScreen } from '@/components/boot-screen';
 import { CommandPalette } from '@/components/command-palette';
 import { ThemeProvider } from '@/components/theme-provider';
 import { Toaster } from '@/components/ui/sonner';
@@ -73,7 +72,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     >
       <body className="flex min-h-full flex-col pb-9">
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
-          <BootScreen />
           <TooltipProvider>{children}</TooltipProvider>
           <CommandPalette />
           <Toaster position="bottom-right" />

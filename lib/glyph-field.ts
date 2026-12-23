@@ -28,7 +28,9 @@ export type GlyphLayout = {
   fontFamily: string;
   /** In pixels. Canvas text ignores the CSS letter-spacing otherwise. */
   letterSpacing: number;
-  /** The face the glyphs themselves are drawn in, as a CSS `font`. */
+  /** The size of the glyphs themselves, in pixels. */
+  glyphSize: number;
+  /** The face they are drawn in, as a CSS `font`. */
   glyphFont: string;
   /** Distance between sampled points: smaller means more particles. */
   step: number;
@@ -36,7 +38,7 @@ export type GlyphLayout = {
   pad: number;
 };
 
-const randomGlyph = () => GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+export const randomGlyph = () => GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
 
 export function prefersReducedMotion() {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -46,6 +48,7 @@ export function prefersReducedMotion() {
 export function layoutFor(element: HTMLElement): GlyphLayout {
   const style = getComputedStyle(element);
   const size = parseFloat(style.fontSize);
+  const glyphSize = Math.max(4, Math.round(size / 8.5));
   const mono =
     getComputedStyle(document.documentElement).getPropertyValue('--font-mono').trim() || 'monospace';
 
@@ -56,10 +59,29 @@ export function layoutFor(element: HTMLElement): GlyphLayout {
     letterSpacing: parseFloat(style.letterSpacing) || 0,
     // Both scale with the text, so small titles get finer glyphs on a denser
     // grid instead of clumping into an unreadable blur.
-    glyphFont: `400 ${Math.max(4, Math.round(size / 8.5))}px ${mono}`,
+    glyphSize,
+    glyphFont: `400 ${glyphSize}px ${mono}`,
     step: Math.max(2, Math.round(size / 16)),
     pad: Math.round(size * 0.6),
   };
+}
+
+/**
+ * The canvas sits over the text and reaches past it on every side so
+ * scattered glyphs are not clipped — on the right only as far as the page
+ * allows, or a phone would get a horizontal scrollbar.
+ *
+ * A canvas is a replaced element and keeps its intrinsic 300×150 under
+ * `inset` alone, so the size is spelled out.
+ */
+export function placeCanvas(canvas: HTMLCanvasElement, wrap: HTMLElement, pad: number) {
+  const room = document.documentElement.clientWidth - wrap.getBoundingClientRect().right - 4;
+  const right = Math.max(0, Math.min(pad, room));
+
+  canvas.style.left = `-${pad}px`;
+  canvas.style.top = `-${pad}px`;
+  canvas.style.width = `calc(100% + ${pad + right}px)`;
+  canvas.style.height = `calc(100% + ${pad * 2}px)`;
 }
 
 /** The colours the glyphs are drawn in, read from the current theme. */
@@ -69,6 +91,47 @@ export function themeColors(element: HTMLElement) {
     accent:
       getComputedStyle(document.documentElement).getPropertyValue('--acid').trim() || '#59d483',
   };
+}
+
+/** The points `text` covers on a canvas of the given size, `pad` from its left. */
+export function sampleText(
+  text: string,
+  layout: GlyphLayout,
+  width: number,
+  height: number,
+): [number, number][] {
+  if (!width || !height) return [];
+
+  const scratch = document.createElement('canvas');
+  scratch.width = Math.ceil(width);
+  scratch.height = Math.ceil(height);
+  const ctx = scratch.getContext('2d', { willReadFrequently: true })!;
+
+  // A morph target can be longer than the word the canvas was sized for,
+  // so anything too wide is set smaller until it fits.
+  let size = layout.fontSize;
+  const setFont = () => {
+    ctx.font = `${layout.fontWeight} ${size}px ${layout.fontFamily}`;
+    ctx.letterSpacing = `${(layout.letterSpacing * size) / layout.fontSize}px`;
+  };
+  setFont();
+  while (ctx.measureText(text).width > width - layout.pad * 2 && size > 12) {
+    size -= 2;
+    setFont();
+  }
+
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, layout.pad, height / 2);
+
+  const { data } = ctx.getImageData(0, 0, scratch.width, scratch.height);
+  const points: [number, number][] = [];
+  for (let y = 0; y < scratch.height; y += layout.step) {
+    for (let x = 0; x < scratch.width; x += layout.step) {
+      if (data[(y * scratch.width + x) * 4 + 3] > 140) points.push([x, y]);
+    }
+  }
+
+  return points;
 }
 
 export class GlyphField {
@@ -100,12 +163,12 @@ export class GlyphField {
 
   /**
    * Gives the particles `text` as their new home. New particles start
-   * anywhere on the canvas, or close to their home with `spawn: 'near'`;
-   * `burst` kicks the existing ones outwards first.
+   * anywhere on the canvas, close to their home with `spawn: 'near'` or right
+   * on it with `'home'`; `burst` kicks the existing ones outwards first.
    */
-  form(text: string, { burst = false, spawn = 'anywhere' }: { burst?: boolean; spawn?: 'anywhere' | 'near' } = {}) {
+  form(text: string, { burst = false, spawn = 'anywhere' }: { burst?: boolean; spawn?: 'anywhere' | 'near' | 'home' } = {}) {
     const points = this.sample(text);
-    const spread = (this.layout?.pad ?? 40) * 3;
+    const spread = spawn === 'home' ? 0 : (this.layout?.pad ?? 40) * 3;
 
     points.forEach(([hx, hy], i) => {
       let particle = this.particles[i];
@@ -113,8 +176,8 @@ export class GlyphField {
       if (!particle) {
         const angle = Math.random() * Math.PI * 2;
         particle = this.particles[i] = {
-          x: spawn === 'near' ? hx + (Math.random() - 0.5) * spread * 2 : Math.random() * this.width,
-          y: spawn === 'near' ? hy + (Math.random() - 0.5) * spread : Math.random() * this.height,
+          x: spawn === 'anywhere' ? Math.random() * this.width : hx + (Math.random() - 0.5) * spread * 2,
+          y: spawn === 'anywhere' ? Math.random() * this.height : hy + (Math.random() - 0.5) * spread,
           vx: 0,
           vy: 0,
           hx,
@@ -192,37 +255,8 @@ export class GlyphField {
 
   /** The points `text` covers, shuffled so a new word pulls glyphs across. */
   private sample(text: string): [number, number][] {
-    const layout = this.layout;
-    if (!layout || !this.width || !this.height) return [];
-
-    const scratch = document.createElement('canvas');
-    scratch.width = Math.ceil(this.width);
-    scratch.height = Math.ceil(this.height);
-    const ctx = scratch.getContext('2d', { willReadFrequently: true })!;
-
-    // A morph target can be longer than the word the canvas was sized for,
-    // so anything too wide is set smaller until it fits.
-    let size = layout.fontSize;
-    const setFont = () => {
-      ctx.font = `${layout.fontWeight} ${size}px ${layout.fontFamily}`;
-      ctx.letterSpacing = `${(layout.letterSpacing * size) / layout.fontSize}px`;
-    };
-    setFont();
-    while (ctx.measureText(text).width > this.width - layout.pad * 2 && size > 12) {
-      size -= 2;
-      setFont();
-    }
-
-    ctx.textBaseline = 'middle';
-    ctx.fillText(text, layout.pad, this.height / 2);
-
-    const { data } = ctx.getImageData(0, 0, scratch.width, scratch.height);
-    const points: [number, number][] = [];
-    for (let y = 0; y < scratch.height; y += layout.step) {
-      for (let x = 0; x < scratch.width; x += layout.step) {
-        if (data[(y * scratch.width + x) * 4 + 3] > 140) points.push([x, y]);
-      }
-    }
+    if (!this.layout) return [];
+    const points = sampleText(text, this.layout, this.width, this.height);
 
     for (let i = points.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));

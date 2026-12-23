@@ -16,7 +16,9 @@ bottom of the window in the spirit of tmux.
 
 ## What is on the page
 
-- A boot sequence in a floating terminal window, once per browser session.
+- A boot sequence, once per browser session: a screen of code glyphs collapses
+  into the hero name, which flies to its place on the page
+  (`lib/boot-field.ts`). Any key or click cuts it short.
 - The hero name drawn in code glyphs that run from the pointer. A click morphs
   it into other words, scrolling away scatters it. Section titles assemble from
   the same glyphs when they come into view, then turn into plain text
